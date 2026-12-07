@@ -1,0 +1,383 @@
+<?xml version="1.1" encoding="UTF-8"?>
+<xwikidoc version="1.5" reference="Nodecode.Code.Config" locale="">
+  <web>Nodecode.Code</web>
+  <name>Config</name>
+  <language/>
+  <defaultLanguage/>
+  <translation>0</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>Nodecode.WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title>Nodecode AI</title>
+  <comment>Nodecode AI extension</comment>
+  <minorEdit>false</minorEdit>
+  <syntaxId>xwiki/2.1</syntaxId>
+  <hidden>true</hidden>
+  <content/>
+  <object>
+    <name>Nodecode.Code.Config</name>
+    <number>0</number>
+    <className>Nodecode.Code.ConfigClass</className>
+    <guid>8a4b2c1d-5e6f-47a8-9b0c-1d2e3f4a5b60</guid>
+    <class>
+      <name>Nodecode.Code.ConfigClass</name>
+      <customClass/>
+      <customMapping/>
+      <defaultViewSheet/>
+      <defaultEditSheet/>
+      <defaultWeb/>
+      <nameField/>
+      <validationScript/>
+    <apiBase>
+      <disabled>0</disabled>
+      <name>apiBase</name>
+      <number>1</number>
+      <prettyName>API Base URL (default https://api.nodecode.ai/v1)</prettyName>
+      <size>60</size>
+      <unmodifiable>0</unmodifiable>
+      <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+    </apiBase>
+    <apiKey>
+      <disabled>0</disabled>
+      <name>apiKey</name>
+      <number>2</number>
+      <prettyName>Nodecode API Key (optional if NODECODE_API_KEY env var is set)</prettyName>
+      <size>60</size>
+      <storageType>Clear</storageType>
+      <unmodifiable>0</unmodifiable>
+      <classType>com.xpn.xwiki.objects.classes.PasswordClass</classType>
+    </apiKey>
+    <defaultModel>
+      <disabled>0</disabled>
+      <name>defaultModel</name>
+      <number>3</number>
+      <prettyName>Default Model (nodecode-cyber-v1 or nodecode-decide-v1)</prettyName>
+      <size>40</size>
+      <unmodifiable>0</unmodifiable>
+      <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+    </defaultModel>
+    <maxTokens>
+      <disabled>0</disabled>
+      <name>maxTokens</name>
+      <number>4</number>
+      <numberType>integer</numberType>
+      <prettyName>Max Output Tokens</prettyName>
+      <size>10</size>
+      <unmodifiable>0</unmodifiable>
+      <classType>com.xpn.xwiki.objects.classes.NumberClass</classType>
+    </maxTokens>
+    <temperature>
+      <disabled>0</disabled>
+      <name>temperature</name>
+      <number>5</number>
+      <prettyName>Temperature (0.0 to 2.0)</prettyName>
+      <size>10</size>
+      <unmodifiable>0</unmodifiable>
+      <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+    </temperature>
+    <timeoutSeconds>
+      <disabled>0</disabled>
+      <name>timeoutSeconds</name>
+      <number>6</number>
+      <numberType>integer</numberType>
+      <prettyName>HTTP Timeout (seconds, 5 to 120)</prettyName>
+      <size>10</size>
+      <unmodifiable>0</unmodifiable>
+      <classType>com.xpn.xwiki.objects.classes.NumberClass</classType>
+    </timeoutSeconds>
+    <allowMacroExecution>
+      <defaultValue>1</defaultValue>
+      <disabled>0</disabled>
+      <displayFormType>select</displayFormType>
+      <displayType>yesno</displayType>
+      <name>allowMacroExecution</name>
+      <number>7</number>
+      <prettyName>Allow {{nodecode}} macro execution on wiki pages</prettyName>
+      <unmodifiable>0</unmodifiable>
+      <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
+    </allowMacroExecution>
+    </class>
+    <property type="String">
+      <apiBase>https://api.nodecode.ai/v1</apiBase>
+    </property>
+    <property type="Password">
+      <apiKey></apiKey>
+    </property>
+    <property type="String">
+      <defaultModel>nodecode-cyber-v1</defaultModel>
+    </property>
+    <property type="Integer">
+      <maxTokens>1024</maxTokens>
+    </property>
+    <property type="String">
+      <temperature>0.2</temperature>
+    </property>
+    <property type="Integer">
+      <timeoutSeconds>30</timeoutSeconds>
+    </property>
+    <property type="Integer">
+      <allowMacroExecution>1</allowMacroExecution>
+    </property>
+  </object>
+  <object>
+    <name>Nodecode.Code.Config</name>
+    <number>0</number>
+    <className>XWiki.ConfigurableClass</className>
+    <guid>8a4b2c1d-5e6f-47a8-9b0c-1d2e3f4a5b61</guid>
+    <class>
+      <name>XWiki.ConfigurableClass</name>
+      <customClass/>
+      <customMapping/>
+      <defaultViewSheet/>
+      <defaultEditSheet/>
+      <defaultWeb/>
+      <nameField/>
+      <validationScript/>
+      <categoryIcon>
+        <customDisplay/>
+        <disabled>0</disabled>
+        <hint/>
+        <name>categoryIcon</name>
+        <number>11</number>
+        <picker>0</picker>
+        <prettyName>categoryIcon</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <validationMessage/>
+        <validationRegExp/>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </categoryIcon>
+      <codeToExecute>
+        <contenttype>VelocityWiki</contenttype>
+        <customDisplay/>
+        <disabled>0</disabled>
+        <editor>---</editor>
+        <hint/>
+        <name>codeToExecute</name>
+        <number>7</number>
+        <picker>0</picker>
+        <prettyName>codeToExecute</prettyName>
+        <rows>5</rows>
+        <size>40</size>
+        <unmodifiable>0</unmodifiable>
+        <validationMessage/>
+        <validationRegExp/>
+        <classType>com.xpn.xwiki.objects.classes.TextAreaClass</classType>
+      </codeToExecute>
+      <configurationClass>
+        <cache>0</cache>
+        <classname/>
+        <customDisplay/>
+        <defaultValue/>
+        <disabled>0</disabled>
+        <displayType>input</displayType>
+        <freeText/>
+        <hint/>
+        <idField/>
+        <largeStorage>0</largeStorage>
+        <multiSelect>0</multiSelect>
+        <name>configurationClass</name>
+        <number>3</number>
+        <picker>1</picker>
+        <prettyName>configurationClass</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator> </separator>
+        <separators/>
+        <size>30</size>
+        <sort>none</sort>
+        <sql/>
+        <unmodifiable>0</unmodifiable>
+        <validationMessage/>
+        <validationRegExp/>
+        <valueField/>
+        <classType>com.xpn.xwiki.objects.classes.PageClass</classType>
+      </configurationClass>
+      <displayBeforeCategory>
+        <customDisplay/>
+        <disabled>0</disabled>
+        <hint/>
+        <name>displayBeforeCategory</name>
+        <number>10</number>
+        <picker>0</picker>
+        <prettyName>displayBeforeCategory</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <validationMessage/>
+        <validationRegExp/>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </displayBeforeCategory>
+      <displayInCategory>
+        <customDisplay/>
+        <disabled>0</disabled>
+        <hint/>
+        <name>displayInCategory</name>
+        <number>9</number>
+        <picker>0</picker>
+        <prettyName>displayInCategory</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <validationMessage/>
+        <validationRegExp/>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </displayInCategory>
+      <displayInSection>
+        <customDisplay/>
+        <disabled>0</disabled>
+        <hint/>
+        <name>displayInSection</name>
+        <number>1</number>
+        <picker>0</picker>
+        <prettyName>displayInSection</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <validationMessage/>
+        <validationRegExp/>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </displayInSection>
+      <heading>
+        <customDisplay/>
+        <disabled>0</disabled>
+        <hint/>
+        <name>heading</name>
+        <number>2</number>
+        <picker>0</picker>
+        <prettyName>heading</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <validationMessage/>
+        <validationRegExp/>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </heading>
+      <iconAttachment>
+        <customDisplay/>
+        <disabled>0</disabled>
+        <hint/>
+        <name>iconAttachment</name>
+        <number>8</number>
+        <picker>0</picker>
+        <prettyName>iconAttachment</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <validationMessage/>
+        <validationRegExp/>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </iconAttachment>
+      <linkPrefix>
+        <customDisplay/>
+        <disabled>0</disabled>
+        <hint/>
+        <name>linkPrefix</name>
+        <number>5</number>
+        <picker>0</picker>
+        <prettyName>linkPrefix</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <validationMessage/>
+        <validationRegExp/>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </linkPrefix>
+      <propertiesToShow>
+        <cache>0</cache>
+        <customDisplay/>
+        <defaultValue/>
+        <disabled>0</disabled>
+        <displayType>input</displayType>
+        <freeText/>
+        <hint/>
+        <largeStorage>0</largeStorage>
+        <multiSelect>1</multiSelect>
+        <name>propertiesToShow</name>
+        <number>6</number>
+        <picker>0</picker>
+        <prettyName>propertiesToShow</prettyName>
+        <relationalStorage>1</relationalStorage>
+        <separator> </separator>
+        <separators> ,|</separators>
+        <size>20</size>
+        <sort>none</sort>
+        <unmodifiable>0</unmodifiable>
+        <validationMessage/>
+        <validationRegExp/>
+        <values/>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </propertiesToShow>
+      <scope>
+        <cache>0</cache>
+        <customDisplay/>
+        <defaultValue/>
+        <disabled>0</disabled>
+        <displayType>select</displayType>
+        <freeText/>
+        <hint/>
+        <largeStorage>0</largeStorage>
+        <multiSelect>0</multiSelect>
+        <name>scope</name>
+        <number>12</number>
+        <picker>1</picker>
+        <prettyName>scope</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator> </separator>
+        <separators>|, </separators>
+        <size>1</size>
+        <sort/>
+        <unmodifiable>0</unmodifiable>
+        <validationMessage/>
+        <validationRegExp/>
+        <values>WIKI|SPACE|ALL_SPACES|WIKI+ALL_SPACES</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </scope>
+      <sectionOrder>
+        <customDisplay/>
+        <disabled>0</disabled>
+        <hint/>
+        <name>sectionOrder</name>
+        <number>12</number>
+        <numberType>integer</numberType>
+        <prettyName>sectionOrder</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <validationMessage/>
+        <validationRegExp/>
+        <classType>com.xpn.xwiki.objects.classes.NumberClass</classType>
+      </sectionOrder>
+    </class>
+    <property type="String">
+      <categoryIcon></categoryIcon>
+    </property>
+    <property type="LargeString">
+      <codeToExecute></codeToExecute>
+    </property>
+    <property type="String">
+      <configurationClass>Nodecode.Code.ConfigClass</configurationClass>
+    </property>
+    <property type="String">
+      <displayBeforeCategory></displayBeforeCategory>
+    </property>
+    <property type="String">
+      <displayInCategory>other</displayInCategory>
+    </property>
+    <property type="String">
+      <displayInSection>NodecodeAI</displayInSection>
+    </property>
+    <property type="String">
+      <heading>Nodecode AI (Zero Data Retention)</heading>
+    </property>
+    <property type="String">
+      <iconAttachment></iconAttachment>
+    </property>
+    <property type="String">
+      <linkPrefix></linkPrefix>
+    </property>
+    <property type="DBStringList">
+      <propertiesToShow/>
+    </property>
+    <property type="String">
+      <scope>WIKI</scope>
+    </property>
+    <property type="Integer">
+      <sectionOrder>100</sectionOrder>
+    </property>
+  </object>
+</xwikidoc>

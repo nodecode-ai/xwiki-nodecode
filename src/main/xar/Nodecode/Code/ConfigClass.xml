@@ -1,0 +1,97 @@
+<?xml version="1.1" encoding="UTF-8"?>
+<xwikidoc version="1.5" reference="Nodecode.Code.ConfigClass" locale="">
+  <web>Nodecode.Code</web>
+  <name>ConfigClass</name>
+  <language/>
+  <defaultLanguage/>
+  <translation>0</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>Nodecode.WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title>Nodecode AI Configuration Class</title>
+  <comment>Nodecode AI extension</comment>
+  <minorEdit>false</minorEdit>
+  <syntaxId>xwiki/2.1</syntaxId>
+  <hidden>true</hidden>
+  <content/>
+  <class>
+    <name>Nodecode.Code.ConfigClass</name>
+    <customClass/>
+    <customMapping/>
+    <defaultViewSheet/>
+    <defaultEditSheet/>
+    <defaultWeb/>
+    <nameField/>
+    <validationScript/>
+    <apiBase>
+      <disabled>0</disabled>
+      <name>apiBase</name>
+      <number>1</number>
+      <prettyName>API Base URL (default https://api.nodecode.ai/v1)</prettyName>
+      <size>60</size>
+      <unmodifiable>0</unmodifiable>
+      <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+    </apiBase>
+    <apiKey>
+      <disabled>0</disabled>
+      <name>apiKey</name>
+      <number>2</number>
+      <prettyName>Nodecode API Key (optional if NODECODE_API_KEY env var is set)</prettyName>
+      <size>60</size>
+      <storageType>Clear</storageType>
+      <unmodifiable>0</unmodifiable>
+      <classType>com.xpn.xwiki.objects.classes.PasswordClass</classType>
+    </apiKey>
+    <defaultModel>
+      <disabled>0</disabled>
+      <name>defaultModel</name>
+      <number>3</number>
+      <prettyName>Default Model (nodecode-cyber-v1 or nodecode-decide-v1)</prettyName>
+      <size>40</size>
+      <unmodifiable>0</unmodifiable>
+      <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+    </defaultModel>
+    <maxTokens>
+      <disabled>0</disabled>
+      <name>maxTokens</name>
+      <number>4</number>
+      <numberType>integer</numberType>
+      <prettyName>Max Output Tokens</prettyName>
+      <size>10</size>
+      <unmodifiable>0</unmodifiable>
+      <classType>com.xpn.xwiki.objects.classes.NumberClass</classType>
+    </maxTokens>
+    <temperature>
+      <disabled>0</disabled>
+      <name>temperature</name>
+      <number>5</number>
+      <prettyName>Temperature (0.0 to 2.0)</prettyName>
+      <size>10</size>
+      <unmodifiable>0</unmodifiable>
+      <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+    </temperature>
+    <timeoutSeconds>
+      <disabled>0</disabled>
+      <name>timeoutSeconds</name>
+      <number>6</number>
+      <numberType>integer</numberType>
+      <prettyName>HTTP Timeout (seconds, 5 to 120)</prettyName>
+      <size>10</size>
+      <unmodifiable>0</unmodifiable>
+      <classType>com.xpn.xwiki.objects.classes.NumberClass</classType>
+    </timeoutSeconds>
+    <allowMacroExecution>
+      <defaultValue>1</defaultValue>
+      <disabled>0</disabled>
+      <displayFormType>select</displayFormType>
+      <displayType>yesno</displayType>
+      <name>allowMacroExecution</name>
+      <number>7</number>
+      <prettyName>Allow {{nodecode}} macro execution on wiki pages</prettyName>
+      <unmodifiable>0</unmodifiable>
+      <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
+    </allowMacroExecution>
+  </class>
+</xwikidoc>

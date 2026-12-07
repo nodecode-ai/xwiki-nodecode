@@ -1,0 +1,314 @@
+<?xml version="1.1" encoding="UTF-8"?>
+<xwikidoc version="1.5" reference="Nodecode.Code.ApiService" locale="">
+  <web>Nodecode.Code</web>
+  <name>ApiService</name>
+  <language />
+  <defaultLanguage />
+  <translation>0</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>Nodecode.WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title>Nodecode AI API Service</title>
+  <comment>Nodecode AI extension</comment>
+  <minorEdit>false</minorEdit>
+  <syntaxId>xwiki/2.1</syntaxId>
+  <hidden>true</hidden>
+  <content>/* Groovy Class #* */
+/*
+ * Nodecode AI service for XWiki (Apache License 2.0, Foresight Labs).
+ * Uses JDK 17+ java.net.http.HttpClient and Groovy JSON with zero external JARs.
+ * Never logs prompts or responses; redacts bearer tokens and API keys in errors.
+ */
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.nio.charset.StandardCharsets
+import java.time.Duration
+
+class NodecodeApiService {
+
+    static final String DEFAULT_BASE_URL = "https://api.nodecode.ai/v1"
+    static final String DEFAULT_MODEL = "nodecode-cyber-v1"
+    static final String USER_AGENT = "xwiki-nodecode/1.0.0"
+    static final Set&lt;String&gt; LOOPBACK = ["localhost", "127.0.0.1", "::1", "[::1]"] as Set
+    static final Set&lt;Integer&gt; RETRYABLE = [429, 502, 503, 504] as Set
+    static final int MAX_PAGE_CHARS = 40000
+
+    Map&lt;String, Object&gt; readConfig(def xwiki) {
+        def doc = xwiki.getDocument("Nodecode.Code.Config")
+        def obj = doc != null ? doc.getObject("Nodecode.Code.ConfigClass") : null
+        String rawBase = (obj != null ? (obj.getValue("apiBase") ?: "") : "").toString().trim()
+        if (!rawBase) {
+            rawBase = (System.getenv("NODECODE_BASE_URL") ?: DEFAULT_BASE_URL).trim()
+        }
+        String rawKey = (obj != null ? (obj.getValue("apiKey") ?: "") : "").toString().trim()
+        String keySource = "wiki"
+        if (!rawKey) {
+            String envKey = (System.getenv("NODECODE_API_KEY") ?: "").trim()
+            if (envKey) {
+                rawKey = envKey
+                keySource = "env"
+            } else {
+                keySource = "none"
+            }
+        }
+        String model = (obj != null ? (obj.getValue("defaultModel") ?: "") : "").toString().trim()
+        if (!model) {
+            model = DEFAULT_MODEL
+        }
+        int maxTokens = parseIntClamped(obj != null ? obj.getValue("maxTokens") : null, 1024, 1, 32768)
+        double temperature = parseDoubleClamped(obj != null ? obj.getValue("temperature") : null, 0.2d, 0.0d, 2.0d)
+        int timeoutSeconds = parseIntClamped(obj != null ? obj.getValue("timeoutSeconds") : null, 30, 5, 120)
+        def allowVal = obj != null ? obj.getValue("allowMacroExecution") : 1
+        boolean allowMacro = (allowVal == null || allowVal.toString() == "1" || allowVal.toString().equalsIgnoreCase("true"))
+
+        return [
+            baseUrl: validateBaseUrl(rawBase),
+            apiKey: rawKey,
+            hasApiKey: !rawKey.isEmpty(),
+            keySource: keySource,
+            defaultModel: model,
+            maxTokens: maxTokens,
+            temperature: temperature,
+            timeoutSeconds: timeoutSeconds,
+            allowMacroExecution: allowMacro
+        ]
+    }
+
+    String validateBaseUrl(String rawUrl) {
+        String s = (rawUrl ?: "").trim()
+        while (s.endsWith("/")) {
+            s = s.substring(0, s.length() - 1)
+        }
+        if (!s) {
+            throw new IllegalArgumentException("API Base URL must not be blank")
+        }
+        URI uri = URI.create(s)
+        String scheme = (uri.scheme ?: "").toLowerCase(Locale.ROOT)
+        String host = (uri.host ?: "").toLowerCase(Locale.ROOT)
+        if (!host) {
+            throw new IllegalArgumentException("API Base URL must include a host")
+        }
+        if (scheme == "https" || (scheme == "http" &amp;&amp; LOOPBACK.contains(host))) {
+            return s
+        }
+        throw new IllegalArgumentException("API Base URL must use https:// for non-loopback hosts")
+    }
+
+    String redactSecrets(String text) {
+        if (!text) {
+            return ""
+        }
+        String out = text.replaceAll(/sk-nc-[A-Za-z0-9_-]{4,}/, "[REDACTED]")
+        return out.replaceAll(/(?i)Bearer\s+[A-Za-z0-9._~+\/=-]{6,}/, "Bearer [REDACTED]")
+    }
+
+    String sanitizeForHtml(String text) {
+        String s = redactSecrets(text ?: "")
+        StringBuilder sb = new StringBuilder(s.length() + 32)
+        for (int i = 0; i &lt; s.length(); i++) {
+            char c = s.charAt(i)
+            switch (c) {
+                case '&amp;': sb.append("&amp;amp;"); break
+                case '&lt;': sb.append("&amp;lt;"); break
+                case '&gt;': sb.append("&amp;gt;"); break
+                case '"': sb.append("&amp;quot;"); break
+                case '\'': sb.append("&amp;#39;"); break
+                case '{': sb.append("&amp;#123;"); break
+                case '}': sb.append("&amp;#125;"); break
+                default: sb.append(c)
+            }
+        }
+        return sb.toString()
+    }
+
+    Map&lt;String, Object&gt; listModels(Map&lt;String, Object&gt; cfg) {
+        try {
+            String baseUrl = validateBaseUrl(cfg.baseUrl as String)
+            int timeoutSec = parseIntClamped(cfg.timeoutSeconds, 30, 5, 120)
+            HttpRequest.Builder req = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/models"))
+                .timeout(Duration.ofSeconds(timeoutSec))
+                .header("Accept", "application/json")
+                .header("User-Agent", USER_AGENT)
+                .GET()
+            if (cfg.apiKey) {
+                req.header("Authorization", "Bearer " + cfg.apiKey)
+            }
+            HttpResponse&lt;String&gt; resp = sendWithRetry(req.build(), timeoutSec)
+            if (resp.statusCode() &lt; 200 || resp.statusCode() &gt;= 300) {
+                return [ok: false, error: "HTTP " + resp.statusCode() + ": " + redactSecrets(resp.body())]
+            }
+            def parsed = new JsonSlurper().parseText(resp.body())
+            List&lt;String&gt; models = []
+            if (parsed instanceof Map &amp;&amp; parsed.data instanceof List) {
+                for (def item : parsed.data) {
+                    if (item instanceof Map &amp;&amp; item.id) {
+                        models.add(item.id.toString())
+                    }
+                }
+            }
+            return [ok: true, models: models]
+        } catch (Exception e) {
+            return [ok: false, error: redactSecrets(e.message ?: e.class.simpleName)]
+        }
+    }
+
+    Map&lt;String, Object&gt; analyze(
+        Map&lt;String, Object&gt; cfg,
+        String task,
+        String pageTitle,
+        String pageContent,
+        String customPrompt,
+        String modelOverride,
+        Object maxTokensOverride
+    ) {
+        try {
+            if (!cfg.apiKey) {
+                return [ok: false, error: "Nodecode API key is not configured. Set it in Administration &gt; Other &gt; Nodecode AI or via NODECODE_API_KEY."]
+            }
+            String baseUrl = validateBaseUrl(cfg.baseUrl as String)
+            String model = (modelOverride ?: "").trim() ?: (cfg.defaultModel as String)
+            int maxTokens = maxTokensOverride != null &amp;&amp; maxTokensOverride.toString().trim()
+                ? parseIntClamped(maxTokensOverride, cfg.maxTokens as int, 1, 32768)
+                : (cfg.maxTokens as int)
+            double temperature = cfg.temperature as double
+            int timeoutSec = parseIntClamped(cfg.timeoutSeconds, 30, 5, 120)
+
+            String normTask = ((task ?: "summarize").trim().toLowerCase(Locale.ROOT)) ?: "summarize"
+            String systemPrompt = systemPromptForTask(normTask)
+
+            String clipped = (pageContent ?: "").trim()
+            if (clipped.length() &gt; MAX_PAGE_CHARS) {
+                clipped = clipped.substring(0, MAX_PAGE_CHARS) + "\n[truncated]"
+            }
+            StringBuilder user = new StringBuilder()
+            if (pageTitle &amp;&amp; pageTitle.trim()) {
+                user.append("Wiki page title: ").append(pageTitle.trim()).append("\n\n")
+            }
+            if (normTask == "custom" &amp;&amp; customPrompt &amp;&amp; customPrompt.trim()) {
+                user.append("Instruction: ").append(customPrompt.trim()).append("\n\n")
+            }
+            if (clipped) {
+                user.append("Wiki page content:\n").append(clipped)
+            } else if (customPrompt &amp;&amp; customPrompt.trim()) {
+                user.append(customPrompt.trim())
+            } else {
+                return [ok: false, error: "Provide a wiki page reference or inline prompt text."]
+            }
+
+            Map&lt;String, Object&gt; payload = [
+                model: model,
+                messages: [
+                    [role: "system", content: systemPrompt],
+                    [role: "user", content: user.toString()]
+                ],
+                max_tokens: maxTokens,
+                temperature: temperature,
+                stream: false
+            ]
+
+            HttpRequest req = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/chat/completions"))
+                .timeout(Duration.ofSeconds(timeoutSec))
+                .header("Accept", "application/json")
+                .header("Content-Type", "application/json")
+                .header("Authorization", "Bearer " + cfg.apiKey)
+                .header("User-Agent", USER_AGENT)
+                .POST(HttpRequest.BodyPublishers.ofString(JsonOutput.toJson(payload), StandardCharsets.UTF_8))
+                .build()
+
+            HttpResponse&lt;String&gt; resp = sendWithRetry(req, timeoutSec)
+            if (resp.statusCode() &lt; 200 || resp.statusCode() &gt;= 300) {
+                return [ok: false, error: "HTTP " + resp.statusCode() + ": " + redactSecrets(resp.body())]
+            }
+            def root = new JsonSlurper().parseText(resp.body())
+            String content = ""
+            if (root instanceof Map &amp;&amp; root.choices instanceof List &amp;&amp; !root.choices.isEmpty()) {
+                def c0 = root.choices[0]
+                if (c0 instanceof Map &amp;&amp; c0.message instanceof Map &amp;&amp; c0.message.content != null) {
+                    content = c0.message.content.toString()
+                }
+            }
+            def usage = (root instanceof Map &amp;&amp; root.usage instanceof Map) ? root.usage : [:]
+            def details = (usage.prompt_tokens_details instanceof Map) ? usage.prompt_tokens_details : [:]
+            return [
+                ok: true,
+                model: (root instanceof Map &amp;&amp; root.model) ? root.model.toString() : model,
+                content: content,
+                promptTokens: (usage.prompt_tokens ?: 0) as long,
+                completionTokens: (usage.completion_tokens ?: 0) as long,
+                cachedTokens: (details.cached_tokens ?: 0) as long
+            ]
+        } catch (Exception e) {
+            return [ok: false, error: redactSecrets(e.message ?: e.class.simpleName)]
+        }
+    }
+
+    String systemPromptForTask(String task) {
+        switch (task) {
+            case "security-review":
+                return "You are a security and privacy reviewer for an internal XWiki knowledge base. Identify concrete security risks, secret exposures, unsafe permissions, or misconfigurations in the page. Be concise, factual, and use plain text bullets."
+            case "action-items":
+                return "Extract concrete, owner-ready action items and open questions from the XWiki page. Return a concise plain text bullet list."
+            case "clarity":
+                return "Review the XWiki documentation page for ambiguity, missing prerequisites, and outdated steps. Suggest tight, concrete edits in plain text."
+            case "custom":
+                return "You are a concise technical assistant inside XWiki. Follow the user's instruction accurately in plain text."
+            default:
+                return "Summarize the XWiki page concisely in 3 to 6 plain text bullet points capturing key facts, decisions, and next steps."
+        }
+    }
+
+    private HttpResponse&lt;String&gt; sendWithRetry(HttpRequest request, int timeoutSec) {
+        HttpClient client = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(Math.min(15, timeoutSec)))
+            .followRedirects(HttpClient.Redirect.NORMAL)
+            .build()
+        HttpResponse&lt;String&gt; resp = null
+        for (int attempt = 1; attempt &lt;= 3; attempt++) {
+            resp = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8))
+            if (!RETRYABLE.contains(resp.statusCode()) || attempt == 3) {
+                return resp
+            }
+            long delayMs = 250L * attempt
+            String ra = resp.headers().firstValue("Retry-After").orElse("")
+            if (ra) {
+                try {
+                    delayMs = Math.max(50L, Math.min(3000L, Long.parseLong(ra.trim()) * 1000L))
+                } catch (Exception ignored) { }
+            }
+            Thread.sleep(delayMs)
+        }
+        return resp
+    }
+
+    private static int parseIntClamped(Object val, int fallback, int min, int max) {
+        if (val == null || !val.toString().trim()) return fallback
+        try {
+            int n = Integer.parseInt(val.toString().trim())
+            return Math.max(min, Math.min(max, n))
+        } catch (Exception ignored) {
+            return fallback
+        }
+    }
+
+    private static double parseDoubleClamped(Object val, double fallback, double min, double max) {
+        if (val == null || !val.toString().trim()) return fallback
+        try {
+            double d = Double.parseDouble(val.toString().trim())
+            if (Double.isNaN(d) || Double.isInfinite(d)) return fallback
+            return Math.max(min, Math.min(max, d))
+        } catch (Exception ignored) {
+            return fallback
+        }
+    }
+}
+/* *# */
+</content>
+</xwikidoc>

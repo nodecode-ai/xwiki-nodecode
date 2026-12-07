@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<package>
+  <infos>
+    <name>Nodecode AI</name>
+    <description>Zero Data Retention AI application and wiki macro for XWiki powered by Nodecode Cyber v1 and Decide v1.</description>
+    <licence>Apache License 2.0</licence>
+    <author>xwiki:XWiki.Admin</author>
+    <extensionId>ai.nodecode:xwiki-nodecode</extensionId>
+    <version>1.0.0</version>
+    <backupPack>false</backupPack>
+    <preserveVersion>false</preserveVersion>
+  </infos>
+  <files>
+    <file defaultAction="0" language="">Nodecode.Code.ConfigClass</file>
+    <file defaultAction="0" language="">Nodecode.Code.Config</file>
+    <file defaultAction="0" language="">Nodecode.Code.ApiService</file>
+    <file defaultAction="0" language="">Nodecode.Code.NodecodeMacro</file>
+    <file defaultAction="0" language="">Nodecode.WebHome</file>
+  </files>
+</package>

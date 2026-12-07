@@ -1,0 +1,143 @@
+<?xml version="1.1" encoding="UTF-8"?>
+<xwikidoc version="1.5" reference="Nodecode.WebHome" locale="">
+  <web>Nodecode</web>
+  <name>WebHome</name>
+  <language/>
+  <defaultLanguage/>
+  <translation>0</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>Main.WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title>Nodecode AI</title>
+  <comment>Nodecode AI extension</comment>
+  <minorEdit>false</minorEdit>
+  <syntaxId>xwiki/2.1</syntaxId>
+  <hidden>false</hidden>
+  <content>{{velocity}}
+#set($ncSettingsUrl = $xwiki.getURL('XWiki.XWikiPreferences', 'admin', 'section=NodecodeAI'))
+#set($ncSvc = $xwiki.parseGroovyFromPage('Nodecode.Code.ApiService'))
+#set($ncCfg = $NULL)
+#if($ncSvc)
+  #set($ncCfg = $ncSvc.readConfig($xwiki))
+#end
+
+= Nodecode AI =
+
+Zero Data Retention AI workbench and wiki macro for XWiki powered by [[Nodecode&gt;&gt;https://nodecode.ai/]] ([[Cyber v1&gt;&gt;https://nodecode.ai/cyber]], Decide v1). Prompts and responses are processed in memory and are never persisted to the wiki database.
+
+== Configuration Status ==
+
+#if(!$ncSvc || !$ncCfg)
+{{error}}Could not load Nodecode.Code.ApiService. Make sure the extension was installed by a user with Programming rights.{{/error}}
+#else
+* **API Base URL:** $ncSvc.sanitizeForHtml("$!ncCfg.baseUrl")
+* **Default Model:** $ncSvc.sanitizeForHtml("$!ncCfg.defaultModel")
+* **API Key:** #if($ncCfg.keySource == 'wiki')Configured in Administration#elseif($ncCfg.keySource == 'env')Configured via NODECODE_API_KEY environment variable#else Not configured#end
+* **Wiki Macro (`{{nodecode}}`):** #if($ncCfg.allowMacroExecution)Enabled#else Disabled#end
+
+#if($xwiki.hasAdminRights())
+Open [[Administration -&gt; Other -&gt; Nodecode AI&gt;&gt;path:$ncSettingsUrl]] to change settings.
+
+== Connection Test ==
+
+#set($ncAction = "$!request.ncAction")
+#if($ncAction == 'testConnection')
+  #if(!$services.csrf.isTokenValid("$!request.form_token"))
+{{error}}Invalid CSRF token. Reload the page and try again.{{/error}}
+  #else
+    #set($ncModelsRes = $ncSvc.listModels($ncCfg))
+    #if($ncModelsRes.ok)
+{{success}}Connected to $ncSvc.sanitizeForHtml("$!ncCfg.baseUrl"). Available models: $ncSvc.sanitizeForHtml("$!stringtool.join($ncModelsRes.models, ', ')"){{/success}}
+    #else
+{{error}}Connection test failed: $ncSvc.sanitizeForHtml("$!ncModelsRes.error"){{/error}}
+    #end
+  #end
+#end
+
+{{html clean="true" wiki="false"}}
+&lt;form method="post" action="$escapetool.xml($doc.getURL('view'))" class="xformInline"&gt;
+  &lt;input type="hidden" name="form_token" value="$escapetool.xml($services.csrf.token)" /&gt;
+  &lt;input type="hidden" name="ncAction" value="testConnection" /&gt;
+  &lt;button type="submit" class="btn btn-default"&gt;Test API Connection (/v1/models)&lt;/button&gt;
+&lt;/form&gt;
+{{/html}}
+#end
+
+== Page Analysis Workbench ==
+
+#if($isguest || !$xwiki.hasAccessLevel('edit', $doc.fullName))
+{{info}}Sign in with edit rights to run interactive page analysis.{{/info}}
+#else
+#set($ncPageRef = "$!request.ncPageRef".trim())
+#if($ncPageRef == "")
+  #set($ncPageRef = "Main.WebHome")
+#end
+#set($ncTask = "$!request.ncTask".trim())
+#if($ncTask == "")
+  #set($ncTask = "summarize")
+#end
+#set($ncModel = "$!request.ncModel".trim())
+#if($ncModel == "")
+  #set($ncModel = "$!ncCfg.defaultModel")
+#end
+#set($ncCustom = "$!request.ncCustom".trim())
+
+{{html clean="true" wiki="false"}}
+&lt;form method="post" action="$escapetool.xml($doc.getURL('view'))" class="xform"&gt;
+  &lt;input type="hidden" name="form_token" value="$escapetool.xml($services.csrf.token)" /&gt;
+  &lt;input type="hidden" name="ncAction" value="analyze" /&gt;
+  &lt;dl&gt;
+    &lt;dt&gt;&lt;label for="ncPageRef"&gt;Wiki page reference&lt;/label&gt;&lt;/dt&gt;
+    &lt;dd&gt;&lt;input type="text" id="ncPageRef" name="ncPageRef" value="$escapetool.xml($ncPageRef)" size="50" /&gt;&lt;/dd&gt;
+    &lt;dt&gt;&lt;label for="ncTask"&gt;Task&lt;/label&gt;&lt;/dt&gt;
+    &lt;dd&gt;
+      &lt;select id="ncTask" name="ncTask"&gt;
+        &lt;option value="summarize" #if($ncTask == 'summarize')selected="selected"#end&gt;Summarize&lt;/option&gt;
+        &lt;option value="security-review" #if($ncTask == 'security-review')selected="selected"#end&gt;Security &amp;amp; Privacy Review&lt;/option&gt;
+        &lt;option value="action-items" #if($ncTask == 'action-items')selected="selected"#end&gt;Extract Action Items&lt;/option&gt;
+        &lt;option value="clarity" #if($ncTask == 'clarity')selected="selected"#end&gt;Improve Clarity&lt;/option&gt;
+        &lt;option value="custom" #if($ncTask == 'custom')selected="selected"#end&gt;Custom Prompt&lt;/option&gt;
+      &lt;/select&gt;
+    &lt;/dd&gt;
+    &lt;dt&gt;&lt;label for="ncModel"&gt;Model&lt;/label&gt;&lt;/dt&gt;
+    &lt;dd&gt;&lt;input type="text" id="ncModel" name="ncModel" value="$escapetool.xml($ncModel)" size="35" /&gt;&lt;/dd&gt;
+    &lt;dt&gt;&lt;label for="ncCustom"&gt;Custom instruction (optional)&lt;/label&gt;&lt;/dt&gt;
+    &lt;dd&gt;&lt;textarea id="ncCustom" name="ncCustom" rows="3" cols="60"&gt;$escapetool.xml($ncCustom)&lt;/textarea&gt;&lt;/dd&gt;
+  &lt;/dl&gt;
+  &lt;p&gt;&lt;button type="submit" class="btn btn-primary"&gt;Analyze Page&lt;/button&gt;&lt;/p&gt;
+&lt;/form&gt;
+{{/html}}
+
+#if($ncAction == 'analyze')
+  #if(!$services.csrf.isTokenValid("$!request.form_token"))
+{{error}}Invalid CSRF token. Reload the page and try again.{{/error}}
+  #elseif(!$xwiki.hasAccessLevel('view', $ncPageRef))
+{{error}}Access denied: you do not have view permission on $ncSvc.sanitizeForHtml($ncPageRef).{{/error}}
+  #else
+    #set($ncTargetDoc = $xwiki.getDocument($ncPageRef))
+    #if(!$ncTargetDoc || $ncTargetDoc.isNew())
+{{error}}Page $ncSvc.sanitizeForHtml($ncPageRef) does not exist.{{/error}}
+    #else
+      #set($ncRun = $ncSvc.analyze($ncCfg, $ncTask, "$!ncTargetDoc.displayTitle", "$!ncTargetDoc.content", $ncCustom, $ncModel, $NULL))
+      #if(!$ncRun.ok)
+{{error}}$ncSvc.sanitizeForHtml("$!ncRun.error"){{/error}}
+      #else
+{{html clean="true" wiki="false"}}
+&lt;div class="box"&gt;
+  &lt;h3&gt;Result ($ncSvc.sanitizeForHtml("$!ncRun.model"))&lt;/h3&gt;
+  &lt;div style="white-space: pre-wrap;"&gt;$ncSvc.sanitizeForHtml("$!ncRun.content")&lt;/div&gt;
+  &lt;p class="text-muted small" style="margin-top: 0.75em; margin-bottom: 0;"&gt;
+    Prompt: $!ncRun.promptTokens tokens (cached: $!ncRun.cachedTokens) | Completion: $!ncRun.completionTokens tokens
+  &lt;/p&gt;
+&lt;/div&gt;
+{{/html}}
+      #end
+    #end
+  #end
+#end
+#end
+#end
+{{/velocity}}</content>
+</xwikidoc>
