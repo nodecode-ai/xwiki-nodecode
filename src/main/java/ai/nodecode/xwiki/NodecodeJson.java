@@ -283,7 +283,10 @@ public final class NodecodeJson {
                 }
             }
             String token = s.substring(start, pos);
-            return isFloat ? Double.parseDouble(token) : Long.parseLong(token);
+            if (isFloat) {
+                return Double.parseDouble(token);
+            }
+            return Long.parseLong(token);
         }
     }
 }
